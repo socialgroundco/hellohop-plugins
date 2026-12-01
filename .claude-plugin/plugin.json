@@ -1,7 +1,7 @@
 {
   "name": "hellohop",
   "displayName": "HelloHop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read and send WhatsApp messages from your agent through HelloHop, an independent WhatsApp API. Sending is off by default.",
   "author": {
     "name": "HelloHop",
