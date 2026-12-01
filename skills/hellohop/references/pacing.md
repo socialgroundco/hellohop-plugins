@@ -32,7 +32,8 @@ watches most.
 - For a longer list, start a number check (`createNumberCheck`, or the MCP tool
   `check_numbers`). It runs in the background, spaced out, with a daily check allowance
   set by the number's age, and answers repeats from a cache.
-  Checks require an active non-sandbox channel and cannot run on the sandbox.
+  The checker is included with every paid number, and sandbox accounts can make
+  15 live number checks per day (Bangkok time) through the checker API.
 - Saving a contact before you message them helps the Saved contacts reading.
   Saving people in bulk that you never message does not.
 - Adding people to groups on a new number is the riskiest action of all. Keep it
@@ -61,14 +62,7 @@ Every account has one free sandbox channel (`plan` is `sandbox`) for testing.
 
 <!-- BEGIN GENERATED: sandbox-allowances (do not edit; run node tools/generate.mjs) -->
 
-The spec: "A sandbox channel reached one of its allowances (180 messages a day, 10 new chats a month, 5 group adds a day, 1,500 API calls a month; days and months in Bangkok time, UTC+7). Every request made with the sandbox channel's key counts as an API call, reads included. Sent with a Retry-After header. Paid channels never receive it."
-
-The `window` values:
-
-- `sandbox_messages_daily`
-- `sandbox_chats_monthly`
-- `sandbox_group_adds_daily`
-- `sandbox_api_calls_monthly`
+The spec: "A sandbox channel reached one of its request allowances (180 messages sent a day, 10 new chats a month, 5 group adds a day, 1,500 API calls a month; days and months in Bangkok time, UTC+7). Every request made with the sandbox channel's key counts as an API call, reads included. Sent with a Retry-After header. Paid channels never receive it. 180 messages sent a day. Incoming messages are free and unlimited."
 
 <!-- END GENERATED: sandbox-allowances -->
 
@@ -79,8 +73,7 @@ sent. A chat already messaged this month does not count again.
 
 An optional console switch, reported as `warmup_protection` on the channel.
 When on, group adds, group and community creation, contact checks and contact saves have daily allowances that grow with the number's age. Over one, the call
-answers 429 with `code` `daily_cap_<class>`, the `class`, the `tier` and
-`resets_at`. Stop that kind of action for the day. The number checker's own spacing and check allowance apply whether this switch is on or off.
+answers 429 with `code` `daily_cap_<class>` and `retry_after`. Stop that kind of action for the day. The number checker's own spacing and check allowance apply whether this switch is on or off.
 
 ### Warming is on by default
 

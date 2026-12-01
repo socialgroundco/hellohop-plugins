@@ -3,7 +3,7 @@
   "description": "HelloHop plugins for Claude Code: read and send WhatsApp messages from your agent.",
   "owner": {
     "name": "HelloHop",
-    "url": "https://hellohop.app"
+    "url": "https://hellohop.app?utm_source=claude_plugin&utm_medium=docs&utm_campaign=hellohop-plugin"
   },
   "plugins": [
     {

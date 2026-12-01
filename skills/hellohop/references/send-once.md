@@ -30,6 +30,14 @@ The answer has `id`, `chat_jid`, `timestamp` and `status: "server_ack"`.
 `server_ack` means WhatsApp's servers accepted the message. It is not a delivery
 receipt. Delivered, read and played arrive later as `message.status` webhooks.
 
+### Unified sends and result recovery
+
+`POST /v1/sessions/{name}/messages` accepts a flat JSON object with `type` set to `text`, `media`, `poll`, `contact` or `reaction`. Add the existing per-kind fields. Media also requires `media_type` (`image`, `video`, `audio`, `voice`, `document`) and a URL; multipart uploads stay on the per-kind routes. Reaction requires `message_id` and `emoji`.
+
+Only this unified route accepts an optional `Idempotency-Key`: one non-empty opaque value, at most 255 characters. Keep the same key and canonical JSON to recover the original status and body without sending again. A replay adds `Idempotent-Replayed: true` and rechecks auth. Object-key order, whitespace and equivalent string escapes do not matter; every field and array order does. Duplicate keys are rejected.
+
+The key belongs to the durable channel identity and lasts 24 hours from its first claim. Older receipts are purged; reusing the key after 24 hours can send again. Store the outcome yourself. A different validated body returns 409 `idempotency_conflict`. A pending claim, including after a crash, returns 409 `idempotency_uncertain` with `ambiguous: true` and never resends. Inspect history; never force a resend with a new key. A stored `send_unconfirmed` result stays uncertain on replay. A definite pre-send refusal releases the claim. After a queue insert is attempted, even a definite non-commit failure such as `SQLITE_BUSY` keeps the key uncertain and returns 409 `idempotency_uncertain`. This conservative behavior is by design; it is not proof that a message was sent.
+
 ### Incorrect: invented fields
 
 ```http invalid unknown-field
@@ -78,7 +86,7 @@ Then:
 A 500 or 503 on a send is not on the list above, but you cannot prove from the
 outside that nothing went out. Read the chat first; it costs one GET.
 
-A 4xx (a 429 included) means the gateway refused before sending. Fix the request
+Except for unified-send `idempotency_uncertain` (which may have sent), a 4xx (a 429 included) means the gateway refused before sending. Fix the request
 or wait the `Retry-After`; nothing went out.
 
 ### Incorrect: a retry loop
@@ -99,6 +107,7 @@ response = POST messages/text (client: no automatic retries, no redirects)
 if 2xx with a readable body: done
 if no response, 502, 504, or ambiguous true: delivery unknown, follow the rule above
 if 429: nothing was sent; wait Retry-After (or tell the person, per errors.md)
+if idempotency_uncertain or ambiguous true: delivery unknown, inspect history
 if other 4xx: nothing was sent; fix the request
 if 500 or 503: read the chat before deciding anything
 ```
@@ -129,6 +138,7 @@ the Choosing table further down.
 | `POST /sessions/{name}/messages/document` | Send a document |
 | `POST /sessions/{name}/messages/poll` | Send a poll |
 | `POST /sessions/{name}/messages/read` | Send read receipts |
+| `POST /sessions/{name}/messages` | Send text, media, a poll, a contact card or a reaction |
 | `POST /sessions/{name}/messages/text` | Send a text |
 | `POST /sessions/{name}/presence` | Set presence |
 | `POST /sessions/{name}/typing` | Show or clear the typing indicator |
@@ -152,11 +162,11 @@ the Choosing table further down.
 | A question with answer options to vote on | `POST /sessions/{name}/messages/poll` |
 | An emoji reaction to a message | `PUT /sessions/{name}/messages/{message}/reaction` (`DELETE` the same path removes it) |
 | To delete a message it sent, for everyone | `DELETE /sessions/{name}/messages/{message}` |
-| Anything else: stickers, GIFs, locations, buttons, lists, carousels, edits, forwards, status updates, newsletters, calls | Tell the person the API does not send it yet |
+| Anything else: stickers, GIFs, locations, buttons, lists, carousels, forwards, status updates, newsletters, calls | Tell the person the API does not send it yet |
 
 ### Not available through the API
 
-Stickers, GIFs, locations, buttons, lists, carousels, edits, forwards, status
+Stickers, GIFs, locations, buttons, lists, carousels, forwards, status
 updates, newsletters and calls. Do not fake one: a "list" typed out as numbered
 text is a different thing, so ask the person before you substitute.
 
@@ -210,7 +220,7 @@ Inbound messages can be of more types than you can send.
 
 <!-- BEGIN GENERATED: inbound-types (do not edit; run node tools/generate.mjs) -->
 
-Inbound `type` values (on a `message` webhook and in listed messages): `text`, `image`, `video`, `document`, `audio`, `sticker`, `contact`, `location`, `poll`, `poll_vote`, `reaction`, `short`, `group_invite`, `live_location`, `contact_list`, `protocol`, `unknown`.
+Inbound `type` values (on a `message` webhook and in listed messages): `text`, `image`, `video`, `document`, `audio`, `sticker`, `contact`, `location`, `poll`, `poll_vote`, `reaction`, `short`, `group_invite`, `live_location`, `contact_list`, `protocol`, `album`, `unknown`.
 
 <!-- END GENERATED: inbound-types -->
 

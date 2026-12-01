@@ -97,7 +97,7 @@ Levels: `good`, `watch`, `bad`, `too_early`. `overall` is the WORST indicator, n
 |---|---|
 | `stood_down` | HelloHop's own dial policy |
 | `lifetime` | the number's age, from registration_date, else paired, else earliest message |
-| `address_book_coverage` | this number's contact store, against the peers it has messaged |
+| `address_book_coverage` | retained contact names and confirmed contact saves, against the people messaged |
 | `response_rate` | HelloHop's message log, both directions |
 | `proxy` | the last recorded proxy test |
 
@@ -191,11 +191,15 @@ Authorization: Bearer <CHANNEL_TOKEN>
 ### The server
 
 The published stdio server is `hellohop-mcp`. The plugin pins
-`hellohop-mcp@0.3.4`. That release starts without credentials. Tools return
+`hellohop-mcp@0.4.1`, which starts without credentials and includes
+`check_numbers`. Tools return
 `not_configured` with setup guidance until both `GATEWAY_API_TOKEN` and
-`GATEWAY_CHANNEL_ID` are set. Get a free sandbox token at https://hellohop.app,
+`GATEWAY_CHANNEL_ID` are set. Get a free sandbox token at https://hellohop.app?utm_source=github&utm_medium=docs&utm_campaign=hellohop-start-here,
 configure it locally and restart the agent. Never paste a token into chat.
-Number checks require a non-sandbox channel.
+The checker is included with every paid number, and sandbox accounts can make 15 live number checks per day (Bangkok time) through the checker API.
+
+**Enable sending (optional):** add `"GATEWAY_ALLOW_SEND": "1"` to the `env` of a separate send entry, as
+shown under Correct below. It is off by default so that text in messages the agent reads cannot make it send from your number.
 
 <!-- BEGIN GENERATED: mcp-tools (do not edit; run node tools/generate.mjs) -->
 
@@ -209,7 +213,7 @@ Number checks require a non-sandbox channel.
 | `get_community` | always (read-only) |
 | `list_community_subgroups` | always (read-only) |
 | `get_contact` | always (read-only) |
-| `check_numbers` | always (starts or reads a background check on the channel's own number; sends no message) |
+| `check_numbers` | always (starts or reads a background check on the channel's own number; sends no message). The checker is included with every paid number, and sandbox accounts can make 15 live number checks per day (Bangkok time) through the checker API. |
 | `send_text` | only when `GATEWAY_ALLOW_SEND` is exactly `1` or `true` |
 | `send_media` | only when `GATEWAY_ALLOW_SEND` is exactly `1` or `true` |
 | `send_poll` | only when `GATEWAY_ALLOW_SEND` is exactly `1` or `true` |
@@ -326,7 +330,7 @@ bearer token.
 
 <!-- BEGIN GENERATED: endpoints (do not edit; run node tools/generate.mjs) -->
 
-59 operations. Paths are relative to the API base, which ends in `/v1`.
+65 operations. Paths are relative to the API base, which ends in `/v1`.
 
 ### Channel
 
@@ -355,13 +359,34 @@ Change this channel's label or registration date.
 - body `label`: string, max length 40. An empty string resets it.
 - body `registration_date`: string, pattern `^(\d{4}-\d{2}-\d{2})?$`. YYYY-MM-DD, not in the future. An empty string resets it.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/safety` (getSafety)
 
 Read this channel's health readings.
 
 - responses: 200, 400, 401, 404, 429, 500, 502, 503.
+
+#### `GET /sessions/{name}/hopsmart` (getHopSmartSettings)
+
+Read HopSmart™ settings.
+
+- responses: 200, 400, 401, 403, 429, 500, 502, 503.
+
+#### `PUT /sessions/{name}/hopsmart` (updateHopSmartSettings)
+
+Update HopSmart™ settings.
+
+- body `enabled`: boolean. HopSmart™ is optional and off by default.
+- body `auto_read`: boolean. Opens the locally observed unread conversation before a reply, on a best-effort basis.
+- body `reply_on_the_way`: boolean. People see a reply is coming; availability follows the selected hours, on a best-effort basis.
+- body `paced_replies`: boolean. Longer text replies arrive at a pace that matches their length.
+- body `natural_rhythm`: boolean. Varies reply timing for a natural conversation.
+- body `hours_enabled`: boolean. Applies the saved hours when hours is not null. False means any hour of the day.
+- body `hours`: . Saved hours. Null means any hour of the day, even when hours_enabled is true.
+- body `acknowledged`: boolean. Must be true in each request that changes enabled from false to true; otherwise 400 hopsmart_ack_required. A previous enable does not satisfy a later one.
+- any other body field is refused.
+- responses: 200, 400, 401, 403, 413, 429, 500, 502, 503.
 
 ### Chats
 
@@ -377,7 +402,7 @@ Turn storing synced history on or off for this channel.
 
 - body `store_history_sync` (required): boolean.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 413, 429, 500, 502, 503.
 
 #### `POST /sessions/{name}/chats/{chat}/history-requests` (requestChatHistory)
 
@@ -386,7 +411,7 @@ Ask the paired phone for older messages of one chat.
 - path `{chat}`: Chat JID. Pattern `^[^/]+$`.
 - body `count`: integer. How many older messages to ask for.
 - any other body field is refused.
-- responses: 202, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 202, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/chats` (listChats)
 
@@ -418,7 +443,7 @@ Create a community.
 
 - body `subject` (required): string, min length 1, max length 25.
 - any other body field is refused.
-- responses: 201, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 201, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/communities/{community}` (getCommunity)
 
@@ -442,7 +467,7 @@ Link a group to a community.
 - body `group_jid` (required): string.
 - body `hidden`: boolean.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `DELETE /sessions/{name}/communities/{community}/links/{group}` (unlinkGroup)
 
@@ -475,7 +500,7 @@ Create a subgroup in a community.
 - body `participants`: array of string, max 50 items.
 - body `hidden`: boolean.
 - any other body field is refused.
-- responses: 201, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 201, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 ### Contacts
 
@@ -485,7 +510,7 @@ Check to ensure phone numbers are still on WhatsApp.
 
 - body `phones` (required): array of string, min 1 items, max 50 items.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/contacts/{who}` (getContact)
 
@@ -502,7 +527,7 @@ Save or update a contact.
 - body `full_name` (required): string.
 - body `first_name`: string.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `DELETE /sessions/{name}/contacts/{who}` (removeContact)
 
@@ -540,7 +565,7 @@ Start a number check to ensure a list of numbers are still on WhatsApp.
 - body `numbers` (required): array of string, min 1 items, max 10000 items. The numbers, as you have them. A leading `+`, spaces, dashes and brackets are fine; start with the country code.
 - body `refresh`: boolean. Ask WhatsApp again even for numbers answered within the cache window. Default false.
 - any other body field is refused.
-- responses: 201, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 201, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/number-checks/{job}` (getNumberCheck)
 
@@ -591,7 +616,7 @@ Create a group.
 - body `participants`: array of string, max 50 items.
 - body `parent_jid`: string. Create the group inside this community.
 - any other body field is refused.
-- responses: 201, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 201, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/groups/{group}` (getGroup)
 
@@ -607,7 +632,7 @@ Set or clear a group's description.
 - path `{group}`: Group JID. Pattern `^[^/]+$`.
 - body `description` (required): string, max length 2048. An empty string removes the description.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/groups/{group}/invite-link` (getGroupInviteLink)
 
@@ -624,7 +649,7 @@ Add, remove, promote or demote participants.
 - body `action` (required): string, one of `add`, `remove`, `promote`, `demote`.
 - body `participants` (required): array of string, min 1 items, max 50 items.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `PUT /sessions/{name}/groups/{group}/settings` (setGroupSettings)
 
@@ -636,7 +661,7 @@ Change a group's settings.
 - body `member_add_mode`: string, one of `admin_add`, `all_member_add`.
 - send at least 1 of these fields.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `PUT /sessions/{name}/groups/{group}/subject` (setGroupSubject)
 
@@ -645,7 +670,7 @@ Set a group's subject.
 - path `{group}`: Group JID. Pattern `^[^/]+$`.
 - body `subject` (required): string, min length 1, max length 25.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 ### Messages
 
@@ -657,7 +682,7 @@ Send a contact card.
 - body `display_name` (required): string.
 - body `vcard` (required): string.
 - any other body field is refused.
-- responses: 200, 202, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504.
+- responses: 200, 202, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
 
 #### `POST /sessions/{name}/messages/group-invite` (sendGroupInvite)
 
@@ -670,7 +695,7 @@ Send a native group invite.
 - body `expiration` (required): integer. Unix seconds, greater than zero and in the future. Pass through add_request.expiration.
 - body `caption`: string. Optional message caption.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
 
 #### `POST /sessions/{name}/messages/image` (sendImage)
 
@@ -731,7 +756,16 @@ Send a poll.
 - body `options` (required): array of string, min 2 items, max 12 items. The options, each different.
 - body `multiple`: boolean. Let a voter choose more than one option. Default false.
 - any other body field is refused.
-- responses: 200, 202, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504.
+- responses: 200, 202, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
+
+#### `PATCH /sessions/{name}/messages/{message}` (editMessage)
+
+Edit a text message.
+
+- path `{message}`: ID of a message this channel has in its message log (sent or received while connected). Pattern `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`.
+- body `text` (required): string, min length 1. The replacement text. Whitespace-only text is invalid.
+- any other body field is refused.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
 
 #### `DELETE /sessions/{name}/messages/{message}` (deleteMessage)
 
@@ -747,7 +781,7 @@ React to a message.
 - path `{message}`: ID of a message this channel has in its message log (sent or received while connected). Pattern `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`.
 - body `emoji` (required): string. One emoji.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
 
 #### `DELETE /sessions/{name}/messages/{message}/reaction` (removeReaction)
 
@@ -765,7 +799,31 @@ Send read receipts.
 - body `message_ids`: array of string, max 500 items.
 - body `up_to`: boolean. Only with message_ids. When true, every unread message in the chat at or before the newest id you pass is also marked read, each to its own sender in a group, so everyone you have read up to sees it. receipted then counts those messages too; an id you pass that is already read is not marked again. Without it (the default) only the ids you pass are marked. When the unread range holds more than 5 senders or 500 messages, only the oldest unread messages are marked (at most 5 senders and 500 messages per request), the answer carries partial: true, and the rest stays unread: send the same request again to continue. partial is absent when everything was marked. A request that fails after a receipt went out is never a 4xx: it is 502 receipt_partial with receipted, the count already marked.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
+
+#### `POST /sessions/{name}/messages` (sendMessage)
+
+Send text, media, a poll, a contact card or a reaction.
+
+- body `type` (required): string, one of `text`, `media`, `poll`, `contact`, `reaction`. Selects the existing send operation. Missing, invalid or unsupported values return 400 unsupported_type.
+- body `to`: string. Phone number in international form, or a JID.
+- body `text`: string. The message.
+- body `mentions`: array of string. Phone numbers or JIDs to mention.
+- body `quoted`: string, pattern `^[A-Za-z0-9._-]{1,128}$`. ID of a message in the same chat to reply to.
+- body `display_name`: string.
+- body `vcard`: string.
+- body `question`: string, max length 255. The question.
+- body `options`: array of string, min 2 items, max 12 items. The options, each different.
+- body `multiple`: boolean. Let a voter choose more than one option. Default false.
+- body `url`: string. Where the gateway fetches the media.
+- body `caption`: string, max length 4096. Shown under the document.
+- body `filename`: string, max length 255. The name the recipient sees. Defaults to the URL's last path segment, then `document` plus an extension for its type.
+- body `mime_type`: string. The document's media type, e.g. `application/pdf`.
+- body `media_type`: string, one of `image`, `video`, `audio`, `voice`, `document`.
+- body `emoji`: string. One emoji.
+- body `message_id`: string, min length 1. ID of a message in this channel's log.
+- any other body field is refused.
+- responses: 200, 202, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
 
 #### `POST /sessions/{name}/messages/text` (sendText)
 
@@ -776,7 +834,7 @@ Send a text.
 - body `mentions`: array of string. Phone numbers or JIDs to mention.
 - body `quoted`: string, pattern `^[A-Za-z0-9._-]{1,128}$`. ID of a message in the same chat to reply to.
 - any other body field is refused.
-- responses: 200, 202, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504.
+- responses: 200, 202, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503, 504.
 
 #### `POST /sessions/{name}/presence` (setPresence)
 
@@ -784,7 +842,7 @@ Set presence.
 
 - body `presence` (required): string, one of `available`, `online`, `unavailable`, `offline`.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `POST /sessions/{name}/typing` (setTyping)
 
@@ -793,7 +851,7 @@ Show or clear the typing indicator.
 - body `chat` (required): string.
 - body `state` (required): string, one of `typing`, `composing`, `recording`, `paused`, `stop`.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
 
 #### `GET /sessions/{name}/pacing` (getPacing)
 
@@ -807,6 +865,20 @@ Turn added protection on or off.
 
 - body `mode` (required): string, one of `off`, `on`.
 - any other body field is refused.
+- responses: 200, 400, 401, 403, 404, 409, 413, 429, 500, 502, 503.
+
+#### `GET /sessions/{name}/hopsmart/jobs/{id}` (getHopSmartJob)
+
+Read accepted send status.
+
+- path `{id}`:  Pattern `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`.
+- responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
+
+#### `DELETE /sessions/{name}/hopsmart/jobs/{id}` (cancelHopSmartJob)
+
+Cancel an unissued accepted send.
+
+- path `{id}`:  Pattern `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`.
 - responses: 200, 400, 401, 403, 404, 409, 429, 500, 502, 503.
 
 ### Webhooks
@@ -827,7 +899,7 @@ Replace this channel's webhook receivers.
   - `receivers[].secret`: string. Signs this receiver's deliveries. Required for a new receiver. On a receiver you already saved, omit it (or send an empty string) to keep the stored secret; send a new value of at least 24 characters to replace it. A secret cannot be removed: delete the receiver and add it again with a new one.
   - any other field in a `receivers` item is refused.
 - any other body field is refused.
-- responses: 200, 400, 401, 403, 404, 429, 500, 502, 503.
+- responses: 200, 400, 401, 403, 404, 413, 429, 500, 502, 503.
 
 #### `POST /sessions/{name}/webhooks/test` (testWebhook)
 
@@ -835,7 +907,7 @@ Send one signed test event to a configured receiver.
 
 - body `url` (required): string.
 - any other body field is refused.
-- responses: 200, 400, 401, 404, 429, 500, 502, 503.
+- responses: 200, 400, 401, 404, 413, 429, 500, 502, 503.
 
 <!-- END GENERATED: endpoints -->
 

@@ -24,7 +24,7 @@ Before any task, read the channel's state and health.
 1. With the MCP server: call `channel_status` with `include_safety` set to true.
    Without it: `GET /sessions/{name}`, then `GET /sessions/{name}/safety`.
 2. If a tool returns `not_configured` or is missing, stop. Get a free sandbox
-   token at https://hellohop.app, then set `GATEWAY_API_TOKEN` and
+   token at https://hellohop.app?utm_source=github&utm_medium=docs&utm_campaign=hellohop-agent-skill, then set `GATEWAY_API_TOKEN` and
    `GATEWAY_CHANNEL_ID` and restart the agent. In Claude Code, use `/plugin`
    and the HelloHop options. In Codex, set the environment the agent starts
    from. Never request a token in chat. See
@@ -47,6 +47,19 @@ Before any task, read the channel's state and health.
 | `BLOCKED` | The identity guard tripped: a number outside the allowlist reached the pairing stage and was forcibly unlinked. | Stop. The safety guard unlinked the device because the paired number is not one this channel may use. Fix the pairing in the console; do not retry. |
 
 <!-- END GENERATED: channel-states -->
+
+## Capabilities
+
+The session object from `GET /sessions/{name}` or `channel_status` includes
+`capabilities`: messages, groups, communities, contacts, lid_lookup and
+number_checks. With `include_safety`, read it under `session`. A fresh connected,
+logged-in number with a known linked identity reports the first five; number_checks
+also needs `number_checker_eligible` to be true. Unknown, unlinked, disconnected or stale
+observations return an empty array, never null. A complimentary number whose
+current grant does not cover it also reports an empty array. This is a feature
+snapshot;
+each operation still checks its current access and allowances. It does not
+enable MCP send tools or replace the state and health checks above.
 
 ## The five rules that prevent real damage
 
@@ -81,7 +94,7 @@ Before any task, read the channel's state and health.
 | `get_community` | always (read-only) |
 | `list_community_subgroups` | always (read-only) |
 | `get_contact` | always (read-only) |
-| `check_numbers` | always (starts or reads a background check on the channel's own number; sends no message) |
+| `check_numbers` | always (starts or reads a background check on the channel's own number; sends no message). The checker is included with every paid number, and sandbox accounts can make 15 live number checks per day (Bangkok time) through the checker API. |
 | `send_text` | only when `GATEWAY_ALLOW_SEND` is exactly `1` or `true` |
 | `send_media` | only when `GATEWAY_ALLOW_SEND` is exactly `1` or `true` |
 | `send_poll` | only when `GATEWAY_ALLOW_SEND` is exactly `1` or `true` |

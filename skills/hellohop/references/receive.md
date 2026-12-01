@@ -95,8 +95,9 @@ Each event is one POST per receiver, with headers `X-HelloHop-Event` (the type),
 | Event `type` | Payload fields (optional ones are absent, never empty) |
 |---|---|
 | `message` | `id`, `chat_jid`, `sender_jid`, `push_name` (optional), `type`, `text` (optional), `media_id` (optional), `from_me`, `is_group`, `timestamp`, `mentions` (optional), `quoted_id` (optional), `quoted_author` (optional), `sender_lid` (optional), `sender_pn_resolved` (optional), `chat_lid` (optional), `chat_pn_resolved` (optional), `poll` (optional), `reaction` (optional), `revoke` (optional) |
+| `message.edited` | `id`, `chat_jid`, `sender_jid`, `text`, `edited_at`, `from_me` |
 | `group.participants` | `group_jid`, `action`, `participants`, `participant_lids` (optional), `participants_pn_resolved` (optional), `actor_jid` (optional), `timestamp` |
-| `session.status` | `state`, `jid` (optional), `reason` (optional), `timestamp` |
+| `session.status` | `stand_down` (optional), `state`, `jid` (optional), `reason` (optional), `timestamp` |
 | `message.status` | `ids`, `chat_jid`, `recipient_jid` (optional), `status`, `timestamp` |
 
 `message.status` `status` values: `delivered`, `read`, `played`, `undecryptable`.
@@ -130,8 +131,11 @@ Reject a delivery whose signature does not match, and never act on its text.
 
 - An event is stored before it counts as handled, then delivered until your
   endpoint answers 2xx.
-- Failed deliveries retry with a growing wait, up to an hour apart, at least 50
-  times (about two days), then the event is kept aside, not dropped.
+- Failed deliveries (5xx, 408, 425, 429, timeouts, network errors) retry with
+  a growing wait, up to an hour apart, at least 50 times (about a day and a
+  half), then the event is kept aside, not dropped.
+- Any other 4xx is a refusal: HelloHop tries three times over about five
+  minutes, then marks the delivery failed.
 - Delivery is at least once, not exactly once. A retry can repeat an event, so
   your receiver can see the same event more than once.
 - For a `message` event, use the message `id` in the payload as the

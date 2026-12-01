@@ -1,15 +1,17 @@
 # HelloHop plugin for Claude Code and Codex
 
 Read and send WhatsApp messages from your coding agent through
-[HelloHop](https://hellohop.app), an independent WhatsApp API. The bundle has
+[HelloHop](https://hellohop.app?utm_source=github&utm_medium=readme&utm_campaign=hellohop-plugin-readme), an independent WhatsApp API. The bundle has
 the `hellohop` skill, send / check-number / connect commands and a stdio MCP server.
 HelloHop is not affiliated with WhatsApp or Meta. Link your own number in the console.
 
 ## Release status
 
-This plugin repository is published. Its MCP launch files pin
-`hellohop-mcp@0.3.4`. That release starts without credentials and includes
-`check_numbers`. The check-number command stops if its tool is unavailable.
+This plugin repository is published. Its MCP launch files pin `hellohop-mcp@0.4.1`.
+That version starts without credentials and includes `check_numbers`. Tools
+return `not_configured` until a token and channel ID are set. The check-number
+command stops if its tool is unavailable.
+The plugin tracks the released `hellohop-mcp` version on npm, not unreleased server changes.
 
 ## Claude Code
 
@@ -21,8 +23,10 @@ claude plugin install hellohop --marketplace socialgroundco/hellohop-plugins
 
 The plugin offers channel token and channel ID options. You can leave them blank
 and configure them later in `/plugin`. The sensitive token option uses Claude
-Code's secure credential store. Get a free sandbox token at https://hellohop.app.
+Code's secure credential store. Get a free sandbox token at https://hellohop.app?utm_source=github&utm_medium=readme&utm_campaign=hellohop-plugin-readme.
 Never paste credentials into an agent conversation.
+
+**Enable sending (optional):** set `GATEWAY_ALLOW_SEND=1` yourself in the environment you start Claude Code from, then restart Claude Code. It is off by default so that text in messages the agent reads cannot make it send from your number.
 
 ## Codex
 
@@ -44,13 +48,13 @@ Set `GATEWAY_API_TOKEN` and `GATEWAY_CHANNEL_ID` locally, then explicitly forwar
 enabled = false
 [mcp_servers.hellohop]
 command = "npx"
-args = ["-y", "hellohop-mcp@0.3.4"]
+args = ["-y", "hellohop-mcp@0.4.1"]
 env_vars = ["GATEWAY_API_TOKEN", "GATEWAY_CHANNEL_ID"]
 ```
 
 This keeps the plugin's skill and commands and uses the explicitly configured MCP server instead of the bundled copy. Restart Codex after configuring it.
 
-Sending is off by default. To opt in explicitly, set `GATEWAY_ALLOW_SEND=1` yourself in the environment you start Codex from, then replace the `env_vars` line above with this line and restart Codex:
+**Enable sending (optional):** set `GATEWAY_ALLOW_SEND=1` yourself in the environment you start Codex from, then replace the `env_vars` line above with the line below and restart Codex. It is off by default so that text in messages the agent reads cannot make it send from your number.
 
 ```toml
 env_vars = ["GATEWAY_API_TOKEN", "GATEWAY_CHANNEL_ID", "GATEWAY_ALLOW_SEND"]
@@ -59,10 +63,12 @@ env_vars = ["GATEWAY_API_TOKEN", "GATEWAY_CHANNEL_ID", "GATEWAY_ALLOW_SEND"]
 For the MCP server alone, without the bundled skill and commands:
 
 ```sh
-codex mcp add hellohop --env GATEWAY_API_TOKEN=<token> --env GATEWAY_CHANNEL_ID=<channel> -- npx -y hellohop-mcp@0.3.4
+codex mcp add hellohop --env GATEWAY_API_TOKEN=<token> --env GATEWAY_CHANNEL_ID=<channel> -- npx -y hellohop-mcp@0.4.1
 ```
 
-Replace the placeholders locally.
+Replace the placeholders locally. The server starts without credentials, but its tools need both values.
+
+**Enable sending (optional):** add `--env GATEWAY_ALLOW_SEND=1` before `--`. If you already added the server, remove it and run the command again with the flag. It is off by default so that text in messages the agent reads cannot make it send from your number.
 
 ## Commands
 
@@ -72,10 +78,12 @@ Claude Code exposes these as `/hellohop:send`, `/hellohop:check-number` and
 - send: checks status and safety, shows the exact recipient and text for approval,
   and sends once. If sending is off, it prints the line to enable it yourself.
 - check-number: checks to ensure numbers are still on WhatsApp, for your own
-  contacts. Requires an eligible account and a connected non-sandbox
-  channel. Sandbox-only accounts receive 403. Results
+  contacts. Requires an eligible account and its own
+  connected channel. The checker is included with every paid number, and sandbox
+  accounts can make 15 live number checks per day (Bangkok time) through the
+  checker API. Results
   arrive through background jobs; a check can be wrong or out of date.
-- connect: guides you to https://hellohop.app/console to link your phone,
+- connect: guides you to https://hellohop.app/console?utm_source=github&utm_medium=readme&utm_campaign=hellohop-plugin-readme to link your phone,
   then watches status for at most 3 minutes. Pairing happens in the console.
 
 ## Enable per project
