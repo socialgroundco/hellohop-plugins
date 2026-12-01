@@ -15,7 +15,7 @@ disable-model-invocation: true
 
 With safety included, status is in `session.state` and health is in `safety`.
 If `not_configured` is returned, the tool is missing, or startup fails, stop.
-Get a free sandbox token at https://hellohop.app and configure the token and
+Get a free sandbox token at https://hellohop.app?utm_source=hellohop_plugin&utm_medium=docs&utm_campaign=send-skill and configure the token and
 channel ID locally (Claude Code: `/plugin`, HelloHop options; Codex:
 `GATEWAY_API_TOKEN` and `GATEWAY_CHANNEL_ID` in the environment). Restart the agent.
 Never ask for a token in chat. Stop on a non-CONNECTED state or a bad health

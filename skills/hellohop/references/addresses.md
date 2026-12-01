@@ -97,8 +97,9 @@ below are the ones agents get wrong.
 - Create with `POST /sessions/{name}/groups`: `subject` (1 to 25 characters),
   optional `participants` (at most 50) and optional `parent_jid` to create it
   inside a community.
-- `PUT .../subject`, `PUT .../description` (an empty string removes it) and
-  `PUT .../settings` change one thing each.
+- `PUT /sessions/{name}/groups/{group}/subject` changes the group name.
+- `PUT /sessions/{name}/groups/{group}/description` changes the description. An empty string removes it.
+- `PUT /sessions/{name}/groups/{group}/settings` changes group settings.
 
 ```http
 PUT /v1/sessions/<CHANNEL_ID>/groups/120363XXXXXXXXXXXX@g.us/settings
@@ -147,7 +148,7 @@ Content-Type: application/json
 ### Communities
 
 A community is a group with `is_community` true. Create one, then create
-subgroups in it or link existing groups (`POST .../links` with `group_jid`).
+subgroups in it or link existing groups (`POST /sessions/{name}/communities/{community}/links` with `group_jid`).
 
 A subgroup create that answers 409 `verification_failed` DID create the
 subgroup: its ID is in `group_jid`, and `retry_as_ambiguous` is false. Read it;
@@ -173,11 +174,11 @@ never create it again.
 For one call's worth (at most 50) use `checkContacts`; it answers at once. For a longer list start a number check with
 `createNumberCheck` (`POST /sessions/{name}/number-checks`, `numbers`, optional
 `refresh`) or, over MCP, `check_numbers`. It runs in the background on the
-channel's own connected non-sandbox number and keeps going without you.
-The number checker is included with every paid number. Your account needs an
-active non-sandbox channel, including a paid, complimentary, promotional or admin
-grant. Otherwise the API returns 403 `number_checker_requires_paid_number`. A
-sandbox request from an eligible account returns 403
+channel's own connected number and keeps going without you.
+The checker is included with every paid number, and sandbox accounts can make
+15 live number checks per day (Bangkok time) through the checker API. A channel
+that is not eligible under the checker policy gets 403
+`number_checker_requires_paid_number` or
 `number_checker_requires_non_sandbox_channel`.
 
 - Checks run in the background and are spaced out, and each number has a daily check allowance, so a long list can take hours or days. There is no setting to make a check faster.

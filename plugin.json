@@ -5,9 +5,9 @@
   "description": "Read and send WhatsApp messages from your agent through HelloHop, an independent WhatsApp API. Sending is off by default.",
   "author": {
     "name": "HelloHop",
-    "url": "https://hellohop.app"
+    "url": "https://hellohop.app?utm_source=codex_plugin&utm_medium=docs&utm_campaign=hellohop-plugin"
   },
-  "homepage": "https://hellohop.app/docs/mcp",
+  "homepage": "https://hellohop.app/docs/mcp?utm_source=codex_plugin&utm_medium=docs&utm_campaign=hellohop-plugin",
   "repository": "https://github.com/socialgroundco/hellohop-plugins",
   "license": "MIT",
   "keywords": [
@@ -25,7 +25,7 @@
         "longDescription": "An independent WhatsApp API for developers, as a skill plus an MCP server. Read-only by default; sending is an explicit opt-in.",
         "developerName": "HelloHop",
         "category": "Communication",
-        "websiteURL": "https://hellohop.app"
+        "websiteURL": "https://hellohop.app?utm_source=codex_plugin&utm_medium=docs&utm_campaign=hellohop-plugin"
       }
     }
   }
