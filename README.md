@@ -7,7 +7,7 @@ HelloHop is not affiliated with WhatsApp or Meta. Link your own number in the co
 
 ## Release status
 
-This plugin repository is published. Its MCP launch files pin `hellohop-mcp@0.4.1`.
+This plugin repository is published. Its MCP launch files pin `hellohop-mcp@0.4.5`.
 That version starts without credentials and includes `check_numbers`. Tools
 return `not_configured` until a token and channel ID are set. The check-number
 command stops if its tool is unavailable.
@@ -48,7 +48,7 @@ Set `GATEWAY_API_TOKEN` and `GATEWAY_CHANNEL_ID` locally, then explicitly forwar
 enabled = false
 [mcp_servers.hellohop]
 command = "npx"
-args = ["-y", "hellohop-mcp@0.4.1"]
+args = ["-y", "hellohop-mcp@0.4.5"]
 env_vars = ["GATEWAY_API_TOKEN", "GATEWAY_CHANNEL_ID"]
 ```
 
@@ -63,7 +63,7 @@ env_vars = ["GATEWAY_API_TOKEN", "GATEWAY_CHANNEL_ID", "GATEWAY_ALLOW_SEND"]
 For the MCP server alone, without the bundled skill and commands:
 
 ```sh
-codex mcp add hellohop --env GATEWAY_API_TOKEN=<token> --env GATEWAY_CHANNEL_ID=<channel> -- npx -y hellohop-mcp@0.4.1
+codex mcp add hellohop --env GATEWAY_API_TOKEN=<token> --env GATEWAY_CHANNEL_ID=<channel> -- npx -y hellohop-mcp@0.4.5
 ```
 
 Replace the placeholders locally. The server starts without credentials, but its tools need both values.
